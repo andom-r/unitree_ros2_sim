@@ -43,7 +43,7 @@
     <plugin filename="libLinkPlot3DPlugin.so" name="3dplot">
       <frequency>10</frequency>
       <plot>
-        <link>base</link>
+        <link>trunk</link>
         <pose>0 0 0 0 0 0</pose>
         <material>Gazebo/Yellow</material>
       </plot>

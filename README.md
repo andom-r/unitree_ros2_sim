@@ -2,6 +2,8 @@
 
 This repository contains a simulation environment for the Unitree GO1 robot in Gazebo 11 and ROS 2, along with an interface for navigation. The functionality has been tested with ROS Humble on Ubuntu 22.04
 
+This fork adapts [Atharva-05/unitree_ros2_sim](https://github.com/Atharva-05/unitree_ros2_sim) with project-specific LiDAR models, obstacle worlds, and delayed controller startup for navigation experiments.
+
 ## Dependencies:
 - lcm (Needs to be built from source, instructions [here](https://lcm-proj.github.io/lcm/))
 - [navigation2](https://github.com/ros-navigation/navigation2)
@@ -29,11 +31,19 @@ The repository contains the following ROS 2 packages:
 After placing all the packages in a ROS 2 workspace and building it successfully, run the following in order:
 
 
-1. *(window 1)* `ros2 launch go1_gazebo spawn_go1.launch.py`: This will load the simulation and initialize controllers.
+1. *(window 1)* `ros2 launch go1_gazebo spawn_go1.launch.py`: This loads the simulation and starts the controllers automatically two seconds after successful robot spawning. The delay avoids startup drift observed with immediate controller startup in the tested setup.
 
 2. *(window 2)* `ros2 run unitree_guide2 junior_ctrl`: This activates the interface and state machine. **Run this once the last controller plugin (*RL_calf_controller*) has loaded successfully**
     1. Press 2 to switch the robot to standing mode (fixed_stand)
     2. Press 5 to switch to move_base mode (robot accepts velocity commands in this mode)
+
+The default scene is `room_with_obstecals.world`, using the 2D LiDAR robot model. You can override the settling delay, for example:
+
+```bash
+ros2 launch go1_gazebo spawn_go1.launch.py controller_delay:=5.0
+```
+
+For manual controller startup, launch with `start_controllers:=false`, then run `ros2 launch go1_gazebo controllers_go1.launch.py` in another terminal. When automatic startup is enabled, the launcher handles this step.
 
 ## Interface
 

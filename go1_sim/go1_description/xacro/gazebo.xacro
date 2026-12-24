@@ -10,24 +10,42 @@
     </gazebo> -->
 
     <!-- Show the trajectory of trunk center. -->
-    <!-- <gazebo>
-        <plugin name="3dplot" filename="libLinkPlot3DPlugin.so">
+    <gazebo>
+        <plugin name="3dplot_base"
+                filename="libLinkPlot3DPlugin.so">
+
             <frequency>10</frequency>
+
             <plot>
-                <link>base</link>
+                <link>base_link</link>
                 <pose>0 0 0 0 0 0</pose>
                 <material>Gazebo/Yellow</material>
             </plot>
+
+        </plugin>
+    </gazebo>
+
+    <!-- <gazebo>
+        <plugin name="3dplot"
+                filename="libLinkPlot3DPlugin.so">
+
+            <frequency>10</frequency>
+
+            <plot>
+                <link>GO1::trunk</link>
+                <pose>0 0 0 0 0 0</pose>
+                <material>Gazebo/Yellow</material>
+            </plot>
+
         </plugin>
     </gazebo> -->
 
     <!-- Show the trajectory of foot. You can add another trajectory about another foot. -->
     <!-- <gazebo>
-        <plugin name="3dplot" filename="libLinkPlot3DPlugin.so">
-            <frequency>100</frequency>
+        <plugin name="fl_foot_plot_plugin" filename="libLinkPlot3DPlugin.so">
+            <frequency>10</frequency>
             <plot>
-                <link>FL_foot</link>
-                <pose>0 0 0 0 0 0</pose>
+                <link>GO1::FL_foot</link>
                 <material>Gazebo/Green</material>
             </plot>
         </plugin>
