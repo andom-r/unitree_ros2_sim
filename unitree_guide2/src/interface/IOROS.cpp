@@ -260,7 +260,7 @@ IOROS::IOROS(rclcpp::Node::SharedPtr node_ptr) : IOInterface(){
     _nm = node_ptr;
     
     std::cout << "The control interface for ROS 2 Gazebo simulation" << std::endl;
-    _nm->declare_parameter("robot_name", "go2");
+    _nm->declare_parameter("robot_name", "go1");
     _nm->get_parameter("robot_name", _robot_name);
     std::cout << "robot_name: " << _robot_name << std::endl;
 

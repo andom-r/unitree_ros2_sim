@@ -5,8 +5,15 @@ from ament_index_python.packages import get_package_share_directory
 from launch_ros.actions import Node
 from launch import LaunchDescription
 from launch.substitutions import LaunchConfiguration
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, RegisterEventHandler
-from launch.event_handlers import OnProcessExit, OnProcessStart
+from launch.actions import (
+    DeclareLaunchArgument,
+    IncludeLaunchDescription,
+    LogInfo,
+    RegisterEventHandler,
+    TimerAction,
+)
+from launch.conditions import IfCondition
+from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 
 # this is the function launch  system will look for
@@ -16,22 +23,41 @@ def generate_launch_description():
     
     world_file_name = LaunchConfiguration('world_file_name')
     urdf_file = LaunchConfiguration('urdf_file')
+    controller_delay = LaunchConfiguration('controller_delay')
     
 
     world_file_name_arg = DeclareLaunchArgument(
         'world_file_name',
-        default_value='test_latest.world'
+        # default_value='my_world.world'
+        default_value='room_with_obstecals.world'
     )
 
     urdf_file_arg = DeclareLaunchArgument(
         'urdf_file',
-        default_value='robot.xacro'
+        default_value='robot_2D_lidar.xacro'
+    )
+
+    start_controllers_arg = DeclareLaunchArgument(
+        'start_controllers',
+        default_value='true',
+        description='Automatically start the joint controllers after spawning.'
+    )
+
+    controller_delay_arg = DeclareLaunchArgument(
+        'controller_delay',
+        default_value='2.0',
+        description='Seconds to wait after successful spawning before starting controllers.'
     )
 
     # Position and orientation
     # [X, Y, Z]
-    position = [0, 0.0, 0.6]
+    x = 0.0
+    y = 0.0
+    z = 0.4
+    off_set_x = 1.63473
+    position = [x - off_set_x, y, z]
     # [Roll, Pitch, Yaw]
+    
     orientation = [0.0, 0.0, 0.0]
     # Base Name or robot
     robot_name = "GO1"
@@ -59,6 +85,7 @@ def generate_launch_description():
                    '-topic', '/robot_description'
                    ]
     )
+    
 
     odom_tf_publisher_node = Node(
         package='go1_navigation',
@@ -67,48 +94,29 @@ def generate_launch_description():
         output='screen'
     )
 
-    # static_map_publisher_node = Node(
-    #     package='go1_navigation',
-    #     executable='static_map_publisher',
-    #     name='static_map_publisher',
-    #     output='screen'
-    # )
-
-    # map_file_path = os.path.join(get_package_share_directory('go1_navigation'), 'map', 'map.yaml')
-
-    # map_publisher_node = Node(
-    #     package='nav2_map_server',
-    #     executable='map_server',
-    #     name='map_server',
-    #     output='screen',
-    #     parameters=[
-    #         {'yaml_filename' : map_file_path}
-    #     ]
-    # )
-
-    # map_publisher_node = Node(
-    #     package='nav2_map_server',
-    #     executable='map_server',
-    #     name='map_server',
-    #     output='screen',
-    #     parameters=[{'yaml_filename': map_file_path}],
-    #     remappings=[('map', 'map')]
-    # )
-    
-    # manager_node = Node(
-    #     package='nav2_lifecycle_manager',
-    #     executable='lifecycle_manager',
-    #     name='lifecycle_manager_map_server',
-    #     output='screen',
-    #     parameters=[{'use_sim_time': False},
-    #                 {'autostart': True},
-    #                 {'node_names': ['map_server']}]
-    # )
 
     launch_ros2_control = IncludeLaunchDescription(
         PythonLaunchDescriptionSource([os.path.join(
             get_package_share_directory('go1_gazebo'), 'launch'),
             '/controllers_go1.launch.py'])
+    )
+
+    def launch_controllers_after_spawn(event, context):
+        if event.returncode != 0:
+            return [LogInfo(msg='GO1 spawning failed; skipping controller startup.')]
+        return [
+            LogInfo(msg=[
+                'GO1 spawned. Starting controllers in ', controller_delay, ' seconds.'
+            ]),
+            TimerAction(period=controller_delay, actions=[launch_ros2_control]),
+        ]
+
+    start_controllers_after_spawn = RegisterEventHandler(
+        OnProcessExit(
+            target_action=spawn_robot,
+            on_exit=launch_controllers_after_spawn,
+        ),
+        condition=IfCondition(LaunchConfiguration('start_controllers')),
     )
 
     visualize_robot = IncludeLaunchDescription(
@@ -120,38 +128,20 @@ def generate_launch_description():
                       'urdf_file': urdf_file}.items(),
     )
     
-    # joystick = IncludeLaunchDescription(
-    #     PythonLaunchDescriptionSource([os.path.join(
-    #         get_package_share_directory('go2_teleop'), 'launch', 'joystick.launch.py')
-    #     ]), launch_arguments={'use_sim_true': 'true'}.items()
-    # )
-    
-    # navigation = IncludeLaunchDescription(
-    #     PythonLaunchDescriptionSource([os.path.join(
-    #         get_package_share_directory('go2_navigation'), 'launch', 'nav_core.launch.py')
-    #     ]), launch_arguments={'use_sim_true': 'true'}.items()
-    # )
-
 
     # create and return launch description object
     return LaunchDescription(
         [
             world_file_name_arg,
             urdf_file_arg,
+            start_controllers_arg,
+            controller_delay_arg,
             start_world,
-            spawn_robot,
-            launch_ros2_control,
             visualize_robot,
+            start_controllers_after_spawn,
+            spawn_robot,
+            
             odom_tf_publisher_node,
-            # static_map_publisher_node
-            # map_publisher_node,
-            # RegisterEventHandler(
-            #     event_handler=OnProcessExit(
-            #       target_action=map_publisher_node,
-            #       on_exit=[manager_node],
-            #     )
-            # )
-            # joystick, 
-            # navigation
+    
         ]
     )

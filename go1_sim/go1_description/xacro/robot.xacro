@@ -195,6 +195,14 @@
                     <min_angle>0.0</min_angle>
                     <max_angle>6.28319</max_angle>
                 </horizontal>
+                
+                 <vertical>
+		  <samples>32</samples>            <!-- số "tầng" scan -->
+		  <resolution>1</resolution>
+		  <min_angle>-0.261799</min_angle> <!-- ≈ -15° -->
+		  <max_angle> 0.261799</max_angle> <!-- ≈ +15° -->
+		</vertical>
+		
             </scan>
             <range>
                 <min>0.4</min>
@@ -209,13 +217,17 @@
         </ray>
         <plugin name="lidar_controller" filename="libgazebo_ros_ray_sensor.so">
             <ros>
-                <remapping>~/out:=scan</remapping>
+                <!--<remapping>~/out:=scan</remapping>-->
+                <remapping>~/out:=points</remapping>
             </ros>
-            <output_type>sensor_msgs/LaserScan</output_type>
+            <!--<output_type>sensor_msgs/LaserScan</output_type> -->
+            <output_type>sensor_msgs/PointCloud2</output_type>
             <frame_name>laser_link</frame_name>
         </plugin>
         </sensor>
-    </gazebo>
+    </gazebo> 
+    
+    
 
     <gazebo>
         <plugin name="p3d_ground_truth" filename="libgazebo_ros_p3d.so">
